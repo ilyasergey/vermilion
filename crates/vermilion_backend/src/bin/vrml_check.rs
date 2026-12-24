@@ -26,7 +26,9 @@
 //!
 //! Exit code 0 means every obligation in the manifest was accepted by Lean;
 //! 1 means at least one failed (diagnostics on stdout, human text on stderr);
-//! 2 means the check itself could not run.
+//! 2 means the check itself could not run. `--twin-check` exits 5 when Lean
+//! accepted every twin but the manifest carries lowering refusals, so that a
+//! caller expecting refusals can still see a rejected twin (1).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -37,6 +39,11 @@ use std::sync::Mutex;
 use vermilion_backend::project::{
     rewrite_specs_import, twin_of, ModuleManifest, ObligationRecord,
 };
+
+/// `--twin-check`: Lean accepted every twin, but some functions of the file
+/// were refused at lowering, so they have no obligations to check. A code of
+/// its own, because exit 1 means that Lean rejected a twin.
+const TWINS_OK_WITH_REFUSALS: i32 = 5;
 
 #[derive(Debug, serde::Deserialize)]
 struct LeanPosition {
@@ -1067,7 +1074,11 @@ fn main() {
 
     if twin_check_only {
         let code = twin_check(&manifest, &units, &lean_path, skip_identical);
-        std::process::exit(if refused_count > 0 { code.max(1) } else { code });
+        std::process::exit(if code == 0 && refused_count > 0 {
+            TWINS_OK_WITH_REFUSALS
+        } else {
+            code
+        });
     }
 
     // Twin-coverage-only: emit the `covered_by_twin` info diagnostics for the

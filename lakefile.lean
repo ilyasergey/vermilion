@@ -299,3 +299,7 @@ lean_lib VermilionBlog where
 lean_lib CaseDalekLiteLayerA where
   srcDir := "case-studies/dalek-lite/proofs"
   globs := proofGlobs (run_io discoverProofRoots "case-studies/dalek-lite/proofs")
+
+lean_lib TwinCheck where
+  srcDir := "tests/twin_check/proofs"
+  globs := proofGlobs (run_io discoverProofRoots "tests/twin_check/proofs")

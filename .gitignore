@@ -31,3 +31,5 @@ case-studies/aeneas/probes/generated/
 case-studies/aeneas/probes/.probe-logs/
 case-studies/aeneas/*/generated/
 tests/lowering_isolation/generated/
+tests/twin_check/generated/
+tests/twin_check/proofs/

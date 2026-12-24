@@ -9,6 +9,9 @@ mechanical and loud (user directive, 2026-07-20):
     # idempotently append the stanza (no-op if the srcDir is registered)
     ./scripts/register_proof_lib.py register CaseFoo case-studies/foo/proofs
 
+    # print the library registered for a proofs tree; exit 1 if none is
+    ./scripts/register_proof_lib.py library case-studies/foo/proofs
+
     # list every proofs tree not covered by any registered srcDir; exit 1
     # if any exist (suite guard)
     ./scripts/register_proof_lib.py scan
@@ -20,6 +23,7 @@ two can never drift.
 """
 
 import argparse
+import os
 import pathlib
 import re
 import sys
@@ -37,12 +41,24 @@ SCAN_ROOTS = ["case-studies", "tests"]
 SKIP_PARTS = {"upstream", "generated", ".vermilion", ".lake", "target"}
 
 
-def registered_srcdirs(text: str) -> set[str]:
-    return set(re.findall(r'^\s*srcDir\s*:=\s*"([^"]+)"', text, re.MULTILINE))
+def libraries(text: str) -> dict[str, str | None]:
+    """The name of every `lean_lib` in the lakefile, with its srcDir if it has one."""
+    found: dict[str, str | None] = {}
+    name = None
+    for line in text.splitlines():
+        if declaration := re.match(r"lean_lib\s+(\S+)", line):
+            name = declaration[1]
+            found[name] = None
+        elif re.match(r"\S", line):  # any other unindented line ends the stanza
+            name = None
+        elif name and (setting := re.match(r'\s+srcDir\s*:=\s*"([^"]+)"', line)):
+            found[name] = setting[1]
+    return found
 
 
-def lib_names(text: str) -> set[str]:
-    return set(re.findall(r"^lean_lib\s+(\S+)\s+where", text, re.MULTILINE))
+def normalised(directory: str) -> str:
+    """`directory` as lakefile.lean spells it: relative to the repository, without `./`."""
+    return os.path.relpath(REPO / directory, REPO)
 
 
 def cmd_register(name: str, srcdir: str) -> int:
@@ -53,11 +69,13 @@ def cmd_register(name: str, srcdir: str) -> int:
     if not directory.is_dir():
         print(f"srcDir does not exist: {srcdir}", file=sys.stderr)
         return 2
+    srcdir = normalised(srcdir)
     text = LAKEFILE.read_text()
-    if srcdir in registered_srcdirs(text):
+    registered = libraries(text)
+    if srcdir in registered.values():
         print(f"already registered: {srcdir}")
         return 0
-    if name in lib_names(text):
+    if name in registered:
         print(f"library name already taken: {name}", file=sys.stderr)
         return 2
     LAKEFILE.write_text(text.rstrip("\n") + "\n" + STANZA.format(name=name, srcdir=srcdir))
@@ -65,9 +83,18 @@ def cmd_register(name: str, srcdir: str) -> int:
     return 0
 
 
+def cmd_library(srcdir: str) -> int:
+    srcdir = normalised(srcdir)
+    for name, registered in libraries(LAKEFILE.read_text()).items():
+        if registered == srcdir:
+            print(name)
+            return 0
+    print(f"no lean_lib is registered for {srcdir}", file=sys.stderr)
+    return 1
+
+
 def cmd_scan() -> int:
-    text = LAKEFILE.read_text()
-    covered = registered_srcdirs(text)
+    covered = {srcdir for srcdir in libraries(LAKEFILE.read_text()).values() if srcdir}
     missing = []
     for root in SCAN_ROOTS:
         base = REPO / root
@@ -135,10 +162,14 @@ def main() -> int:
     reg = sub.add_parser("register", help="idempotently add a lean_lib stanza")
     reg.add_argument("name")
     reg.add_argument("srcdir")
+    lib = sub.add_parser("library", help="print the name of the library registered for a proofs tree")
+    lib.add_argument("srcdir")
     sub.add_parser("scan", help="fail if any proofs tree is unregistered")
     arguments = parser.parse_args()
     if arguments.command == "register":
         return cmd_register(arguments.name, arguments.srcdir)
+    if arguments.command == "library":
+        return cmd_library(arguments.srcdir)
     return cmd_scan()
 
 
