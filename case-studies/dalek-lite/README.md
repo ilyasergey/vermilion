@@ -109,21 +109,23 @@ The acquisition contains 5,215 clause-level obligation declarations in 436
 checked-in Lean files, covering the lowered field cone. The recorded lowering
 result is 416 of 454 functions; 38 are refused. This is partial verification.
 
-A source audit on 2026-09-23 found **eight explicit `sorry` bodies in four
-proof units**:
+On 2026-12-24 Lean checked all 436 files and accepted all 5,215 obligations.
+None uses `sorry` or an axiom other than Lean's standard `propext`,
+`Classical.choice` and `Quot.sound`.
 
-- [`square2`](proofs/field_u64/layer_a_backend_serial_u64_field_impl__16_square2.lean): two;
-- [`lemma_pow2k_loop_boundary`](proofs/pow2k_lemmas/layer_a_lemmas_field_lemmas_pow2k_lemmas_lemma_pow2k_loop_boundary.lean): two;
-- [`lemma_mul_boundary`](proofs/field_lemmas_mul_lemmas/layer_a_lemmas_field_lemmas_mul_lemmas_lemma_mul_boundary.lean): two;
-- [`lemma_or_bit`](proofs/bit_lemmas/layer_a_lemmas_common_lemmas_bit_lemmas_lemma_or_bit.lean): two.
+Before this, Lean rejected or never finished 237 of the 436 files, although
+only eight obligations said `sorry`. A false-green checker run had replaced
+1,178 `sorry` bodies by generated proofs that nobody had checked (see
+[the migration log](../../logs/2026-08-19-lean-4.33-veil-removal.md#5b-a-false-green-in-the-acquisition-path-and-its-blast-radius)).
+The [session log](../../logs/2026-12-24-dalek-lite-rejected-proofs.md) has the
+details. The [scoreboard](../../docs/reports/dalek-lite-layer-a-scoreboard.md)
+keeps the original machine-only baseline.
 
-This count is a source inspection, not a fresh kernel-check or automation-rate
-measurement. The previous zero-`sorry` / 99.4%-automatic claim is withdrawn:
-[the migration log](../../logs/2026-08-19-lean-4.33-veil-removal.md#5b-a-false-green-in-the-acquisition-path-and-its-blast-radius)
-records a false-green checker invocation, and its final suite result was left
-unfilled. A fresh successful run is required before claiming the whole
-emitted cone verified. The [scoreboard](../../docs/reports/dalek-lite-layer-a-scoreboard.md)
-separates this status from the original machine-only baseline.
+To check the proofs yourself:
+
+```bash
+lake build CaseDalekLiteLayerA
+```
 
 The subject is the field arithmetic and its supporting specification/lemma
 cone. The source accommodations and external boundary models are recorded in
@@ -131,10 +133,8 @@ cone. The source accommodations and external boundary models are recorded in
 `field_u64.rs` is an adapted copy, while mounted lemma/spec files come directly
 from the upstream pin.
 
-Remaining work includes the proof holes and
-[bit-vector declaration collisions](../../docs/issues/bit-vector-assert-id-collision.md),
-the refused functions (cross-module recursive-specification export and
-substitution-budget limits), the crate's trusted `axiom_*` floor, and the
+Remaining work includes the refused functions (cross-module
+recursive-specification export and substitution-budget limits), the crate's trusted `axiom_*` floor, and the
 higher Scalar52, Montgomery/Edwards, and Ristretto layers. Kernel checking
 proves the emitted obligations under their hypotheses; upstream admits and
 external contracts remain trusted until separately discharged.

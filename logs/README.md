@@ -55,3 +55,4 @@ report under `docs/reports/`.
 
 - [2026-09-23 README and documentation consistency](2026-09-23-documentation-consistency.md)
 - [2026-09-23 remaining documentation corrections](2026-09-23-documentation-followup.md)
+- [2026-12-24 dalek-lite: the rejected proofs](2026-12-24-dalek-lite-rejected-proofs.md)

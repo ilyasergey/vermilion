@@ -31,12 +31,9 @@ ordered work and the [case README](../case-studies/dalek-lite/README.md)
 records scope, source accommodations, and current proof status.
 
 DL1–DL7 and whole-crate artifact routing have landed. The field cone has
-5,215 obligation declarations across 436 checked-in Lean files, but eight
-explicit proof holes remain in four units. The zero-`sorry` claim was
-invalidated by the [checker investigation](../logs/2026-08-19-lean-4.33-veil-removal.md#5b-a-false-green-in-the-acquisition-path-and-its-blast-radius).
-Before reporting completion, resolve the proof holes and declaration
-collisions, run the acquisition with the working checker, and record the
-actual result. The 38 recorded lowering refusals remain separate from proof
+5,215 obligation declarations across 436 checked-in Lean files, and Lean accepts
+all of them ([session log](../logs/2026-12-24-dalek-lite-rejected-proofs.md)).
+The 38 recorded lowering refusals remain separate from proof
 completion. Higher layers (DL9), trusted-floor discharge (DL10), and the
 nonlinear frontier (DL11) follow the case agenda.
 

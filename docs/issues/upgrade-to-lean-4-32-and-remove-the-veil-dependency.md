@@ -15,7 +15,7 @@ and Loom are absent. See the
 
 The log records a successful build and extension tests, but leaves the final
 suite result unfilled after discovering a false-green acquisition checker.
-The current dalek-lite tree retains proof holes. This issue remains open for
+Since 2026-12-24 Lean accepts every dalek-lite proof. This issue remains open for
 a successful suite receipt and resolution or explicit accounting of the
 remaining regressions; the toolchain migration itself is complete.
 
