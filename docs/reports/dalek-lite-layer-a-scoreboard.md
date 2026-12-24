@@ -4,20 +4,20 @@
 machine-only measurement for the acquired field cone. They are historical
 measurements, not current proof-completion counts.*
 
-## Current status (source audit, 2026-09-23)
+## Current status (2026-12-24)
 
 The checked-in Layer Set A tree has 436 Lean files and 5,215 obligation
-markers. Eight explicit `sorry` bodies remain in four units; see the
-[case-study status](../../case-studies/dalek-lite/README.md#current-verification-status)
-for the exact files. The later zero-`sorry` claim was invalidated by the
+markers, and Lean accepts all of them; see the
+[case-study status](../../case-studies/dalek-lite/README.md#current-verification-status).
+The earlier zero-`sorry` claim was invalidated by the
 [false-green checker investigation](../../logs/2026-08-19-lean-4.33-veil-removal.md#5b-a-false-green-in-the-acquisition-path-and-its-blast-radius).
-No new end-to-end run was performed for this documentation audit, so a current
-automation rate or verified-function total is not asserted here.
+The automation rate has not been measured again, so none is asserted here.
 
 Whole-crate artifact routing is implemented: the runner checks all emitted
 manifests under the study's `generated/` directory and maintains tracked
-`proofs/` twins. The proof holes, declaration collisions, refused functions,
-and trusted assumptions still prevent a whole-cone verification claim.
+`proofs/` twins. No proof is missing for an emitted obligation. The 38 refused
+functions and the trusted assumptions still prevent a whole-cone verification
+claim.
 
 ## Original measurement and comparison scope
 
@@ -82,8 +82,8 @@ distinction is the honest core of "how much real Rust is verified":
 - **`field_u64.rs` has no local source-level trust escapes.** No
   `#[verifier::external_body]`, no `admit()`, no `assume_specification`
   — every one of its 21 exec functions carries real proof obligations,
-  and its emitted VCs require automatic or interactive proofs. The current
-  twin still contains proof holes; completing this file remains a milestone.
+  and its emitted VCs require automatic or interactive proofs. Lean accepts
+  all of those proofs.
 - **`layer_a.rs` is almost entirely trusted boundary modeling**, which
   is why it has only 5 VCs despite 6 functions + 12 specs/lemmas: its
   6 exec functions are all `#[verifier::external_body]` wrappers around

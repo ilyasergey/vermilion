@@ -186,6 +186,22 @@ survived), the twin is kernel-checked, and the summary identifies
 cannot solve, rerun with `--manual-proofs` so the completed twin determines
 the result.
 
+Generated obligations are often large, so
+[`Vermilion/ProofTactics.lean`](../lean/Vermilion/ProofTactics.lean) has
+tactics that do the routine parts of a hand proof. Every twin already imports
+it. A typical proof is one line, for example `vrml_focus 1; vrml_end`:
+
+- `vrml_arith` turns the obligation into plain integer arithmetic: it removes
+  `natClip`, drops `% 2^w` around machine words and adds the range facts;
+- `vrml_focus n` first keeps only the hypotheses connected to the goal in `n`
+  steps, and `vrml_focus_words n` does the same for machine-word code;
+- `vrml_unfold n`, `vrml_unfold_props n` and `vrml_unfold_rec` unfold spec
+  functions;
+- `vrml_end` finishes with interval arithmetic, `omega`, `grind` or
+  `nlinarith`.
+
+They are not part of the `vrml` ladder and nothing in them is trusted.
+
 The VS Code infoview elaborates the twin live as you edit. There is no trusted escape hatch anywhere in this flow —
 `sorry` is a loud, warned-about hole, and everything else is checked by the
 Lean kernel. (How program and user proofs should co-evolve beyond hash-keyed

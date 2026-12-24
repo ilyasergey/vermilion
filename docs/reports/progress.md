@@ -12,8 +12,8 @@ and the case-study status table is [case-studies/README.md](../../case-studies/R
   non-isolated loops, generic opaque applications, and constructor type
   ascription are supported within their documented boundaries.
 - The [dalek-lite field cone](../../case-studies/dalek-lite/README.md#current-verification-status)
-  remains partial: eight explicit proof holes occur in four checked-in units.
-  The later zero-`sorry` claim was invalidated by a checker invocation defect.
+  remains partial: Lean accepts all 5,215 obligations of the lowered functions,
+  but 38 of the 454 functions are refused.
 - Percolator's green runner now includes withdrawal, bounded arithmetic, and
   bitmap set; its two partial drivers still exercise `Ord` and `BitNot` gaps.
 - The differential directory currently contains 191 source fixtures. This is

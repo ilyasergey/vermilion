@@ -6,6 +6,7 @@
 //! `verify_bucket_outer` at commit `c569645bd37b0`; a pin bump must revisit
 //! this module together with `verus-patches/0001-vermilion-vir-export.patch`.
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
@@ -115,6 +116,17 @@ pub fn function_ssts(export: &Export) -> Result<MiddleOutput, String> {
         .map(|module| module.x.path.clone())
         .collect();
 
+    // Library functions belong to no module of the current crate.
+    let is_library =
+        |module: Option<&vir::ast::Path>| module.is_none_or(|path| !current_modules.contains(path));
+    let has_definition = |function: &FunctionSst| function.x.axioms.spec_axioms.is_some();
+    let library_spec_with_decreases = |function: &vir::ast::Function| {
+        is_library(function.x.owning_module.as_ref())
+            && matches!(function.x.mode, vir::ast::Mode::Spec)
+            && function.x.body.is_some()
+            && !function.x.decrease.is_empty()
+    };
+
     let mut result = Vec::new();
     let mut declarations = HashMap::new();
     // One bucket per current-crate module, mirroring rust_verify's
@@ -169,10 +181,25 @@ pub fn function_ssts(export: &Export) -> Result<MiddleOutput, String> {
             false,
         )
         .map_err(vir_error)?;
+        // Verus attaches the termination check, which holds the `decreases`
+        // measures, only to functions of the bucket. No bucket owns a library
+        // function, so add the recursive ones here. Those with a
+        // `decreases_by` lemma stay without a measure: the lemma may have been
+        // pruned, and Verus insists on having it.
+        let mut with_termination = funs.clone();
+        with_termination.extend(
+            pruned
+                .functions
+                .iter()
+                .filter(|function| {
+                    library_spec_with_decreases(function) && function.x.decrease_by.is_none()
+                })
+                .map(|function| function.x.name.clone()),
+        );
         let krate_sst = vir::ast_to_sst_crate::ast_to_sst_krate(
             &mut ctx,
             &diagnostics,
-            &funs,
+            &with_termination,
             &pruned,
         )
         .map_err(vir_error)?;
@@ -180,9 +207,22 @@ pub fn function_ssts(export: &Export) -> Result<MiddleOutput, String> {
             if function.x.exec_proof_check.is_some() && funs.contains(&function.x.name) {
                 result.push(function.clone());
             }
-            declarations
-                .entry(function.x.name.clone())
-                .or_insert_with(|| function.clone());
+            // Pruning drops the body of an opaque function in every module
+            // that does not reveal it. The first module seen must not decide
+            // that a library function such as vstd's `pow` has no definition.
+            match declarations.entry(function.x.name.clone()) {
+                Entry::Vacant(entry) => {
+                    entry.insert(function.clone());
+                }
+                Entry::Occupied(mut entry) => {
+                    if is_library(function.x.owning_module.as_ref())
+                        && !has_definition(entry.get())
+                        && has_definition(function)
+                    {
+                        entry.insert(function.clone());
+                    }
+                }
+            }
         }
         global_ctx = ctx.free();
     }

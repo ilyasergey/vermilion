@@ -116,8 +116,9 @@ and records the boundaries.
 
 The active benchmark is [dalek-lite](case-studies/dalek-lite/), a
 curve25519-dalek fork with an existing Verus verification. Its field
-arithmetic is partially verified in Lean; remaining proof holes, refused
-functions, higher layers, and trusted assumptions are tracked in the study's
+arithmetic is partially verified in Lean: every emitted obligation has an
+accepted proof. Refused functions, higher layers, and trusted assumptions are
+tracked in the study's
 [coverage report](case-studies/dalek-lite/README.md#current-verification-status).
 See the [execution plan](plans/execution-plan.md) for upcoming work and the
 [issue tracker](docs/issues/README.md) for bugs and feature requests.

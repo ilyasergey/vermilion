@@ -54,3 +54,8 @@ carry real proofs does not describe the current tree. The separate
 `lemma_pow2k_loop_boundary` unit also has two proof holes; those holes are not
 attributed to this collision without further investigation. See the
 [current case status](../../case-studies/dalek-lite/README.md#current-verification-status).
+
+**Update (2026-12-24):** the emitter now gives the second assert its own name
+(`assert_bv_3_0_1`). The three twins above and `lemma_pow2k_loop_boundary` have
+been regenerated or proved under the new names, the `collision_635d62c1` wrapper
+is gone, and Lean accepts all four files.

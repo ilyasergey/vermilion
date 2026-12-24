@@ -189,8 +189,8 @@ closed prerequisites.
 
 `Beneficial-AI-Foundation/dalek-lite` is pinned at `de9ebf015`. DL1–DL7 and
 whole-crate artifact routing have landed. The acquired cone has 5,215
-obligation declarations; eight explicit proof holes remain in four checked-in
-units, alongside the recorded lowering refusals. The
+obligation declarations, all accepted by Lean; the recorded lowering refusals
+remain. The
 [case status](../../case-studies/dalek-lite/README.md#current-verification-status)
 and [DL agenda](../../case-studies/dalek-lite/PLAN.md) track proof completion,
 higher layers, and discharge of the upstream trusted floor. Source
