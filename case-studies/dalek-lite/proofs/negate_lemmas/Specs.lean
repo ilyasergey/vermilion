@@ -89,14 +89,19 @@ def layer_a.backend.serial.u64.field.impl__5.add_req (self : layer_a.backend.ser
   layer_a.specs.field_specs.sum_of_limbs_bounded self rhs 18446744073709551615
 
 -- vrml:spec vstd.arithmetic.power.pow vstd/arithmetic/power.rs:43:1
-noncomputable opaque vstd.arithmetic.power.pow (b : Int) (e : Int) : Int
+def vstd.arithmetic.power.pow (b : Int) (e : Int) : Int :=
+  if _h_range : 0 ≤ (e) then
+    (if _h : (e = 0) then 1 else (b * vstd.arithmetic.power.pow b (Vermilion.natClip (e - 1))))
+  else default
+termination_by (e).toNat
+decreasing_by all_goals first | omega | (simp_all; omega) | (simp_all; exact ⟨Int.emod_lt_of_pos _ (by omega), by omega⟩) | (simp_all [Vermilion.iteP]; split_ifs <;> omega) | simp_all
 
 -- vrml:spec vstd.arithmetic.power2.pow2 vstd/arithmetic/power2.rs:32:1
-noncomputable def vstd.arithmetic.power2.pow2 (e : Int) : Int :=
+def vstd.arithmetic.power2.pow2 (e : Int) : Int :=
   Vermilion.natClip (vstd.arithmetic.power.pow 2 e)
 
 -- vrml:spec layer_a.specs.field_specs_u64.u64_5_as_nat case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/field_specs_u64.rs:60:1
-noncomputable def layer_a.specs.field_specs_u64.u64_5_as_nat (limbs : (Vermilion.Seq Int)) : Int :=
+def layer_a.specs.field_specs_u64.u64_5_as_nat (limbs : (Vermilion.Seq Int)) : Int :=
   Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.Seq.index limbs 0 + Vermilion.natClip (vstd.arithmetic.power2.pow2 51 * Vermilion.Seq.index limbs 1)) + Vermilion.natClip (vstd.arithmetic.power2.pow2 102 * Vermilion.Seq.index limbs 2)) + Vermilion.natClip (vstd.arithmetic.power2.pow2 153 * Vermilion.Seq.index limbs 3)) + Vermilion.natClip (vstd.arithmetic.power2.pow2 204 * Vermilion.Seq.index limbs 4))
 
 -- vrml:spec layer_a.specs.field_specs.spec_add_fe51_limbs case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/field_specs.rs:46:1
@@ -104,7 +109,7 @@ def layer_a.specs.field_specs.spec_add_fe51_limbs (a : layer_a.backend.serial.u6
   layer_a.backend.serial.u64.field.FieldElement51.FieldElement51 (Vermilion.Seq.push (Vermilion.Seq.push (Vermilion.Seq.push (Vermilion.Seq.push (Vermilion.Seq.push (Vermilion.Seq.empty : Vermilion.Seq Int) ((Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs a) 0 + Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs b) 0) % 18446744073709551616)) ((Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs a) 1 + Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs b) 1) % 18446744073709551616)) ((Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs a) 2 + Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs b) 2) % 18446744073709551616)) ((Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs a) 3 + Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs b) 3) % 18446744073709551616)) ((Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs a) 4 + Vermilion.Seq.index (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs b) 4) % 18446744073709551616))
 
 -- vrml:spec layer_a.specs.field_specs_u64.p case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/field_specs_u64.rs:11:1
-noncomputable def layer_a.specs.field_specs_u64.p (no_param : Int) : Int :=
+def layer_a.specs.field_specs_u64.p (no_param : Int) : Int :=
   Vermilion.natClip (vstd.arithmetic.power2.pow2 255 - 19)
 
 -- vrml:spec layer_a.specs.field_specs_u64.field_canonical case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/field_specs_u64.rs:15:1
@@ -132,7 +137,7 @@ def layer_a.backend.serial.u64.field.impl__5.add_spec (self : layer_a.backend.se
   layer_a.specs.field_specs.spec_add_fe51_limbs self rhs
 
 -- vrml:spec layer_a.specs.field_specs.fe51_as_nat case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/field_specs.rs:74:1
-noncomputable def layer_a.specs.field_specs.fe51_as_nat (fe : layer_a.backend.serial.u64.field.FieldElement51) : Int :=
+def layer_a.specs.field_specs.fe51_as_nat (fe : layer_a.backend.serial.u64.field.FieldElement51) : Int :=
   layer_a.specs.field_specs_u64.u64_5_as_nat (layer_a.backend.serial.u64.field.FieldElement51.get_FieldElement51_limbs fe)
 
 -- vrml:spec layer_a.specs.field_specs.u64_5_bounded case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/field_specs.rs:27:1
@@ -298,11 +303,11 @@ def vstd.slice.len_returns_clause_autospec {T : Type} [Inhabited T] (slice : (Ve
 noncomputable opaque layer_a.backend.serial.u64.subtle_assumes.choice_is_true (c : subtle.Choice) : Prop
 
 -- vrml:spec layer_a.specs.core_specs.spec_load8_at case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/core_specs.rs:91:1
-noncomputable def layer_a.specs.core_specs.spec_load8_at (input : (Vermilion.Seq Int)) (i : Int) : Int :=
+def layer_a.specs.core_specs.spec_load8_at (input : (Vermilion.Seq Int)) (i : Int) : Int :=
   Vermilion.natClip ((((((((vstd.arithmetic.power2.pow2 (Vermilion.natClip (0 * 8)) * Vermilion.Seq.index input (i + 0)) + (vstd.arithmetic.power2.pow2 (Vermilion.natClip (1 * 8)) * Vermilion.Seq.index input (i + 1))) + (vstd.arithmetic.power2.pow2 (Vermilion.natClip (2 * 8)) * Vermilion.Seq.index input (i + 2))) + (vstd.arithmetic.power2.pow2 (Vermilion.natClip (3 * 8)) * Vermilion.Seq.index input (i + 3))) + (vstd.arithmetic.power2.pow2 (Vermilion.natClip (4 * 8)) * Vermilion.Seq.index input (i + 4))) + (vstd.arithmetic.power2.pow2 (Vermilion.natClip (5 * 8)) * Vermilion.Seq.index input (i + 5))) + (vstd.arithmetic.power2.pow2 (Vermilion.natClip (6 * 8)) * Vermilion.Seq.index input (i + 6))) + (vstd.arithmetic.power2.pow2 (Vermilion.natClip (7 * 8)) * Vermilion.Seq.index input (i + 7)))
 
 -- vrml:spec layer_a.specs.core_specs.u8_32_as_nat case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/core_specs.rs:20:1
-noncomputable def layer_a.specs.core_specs.u8_32_as_nat (bytes : (Vermilion.Seq Int)) : Int :=
+def layer_a.specs.core_specs.u8_32_as_nat (bytes : (Vermilion.Seq Int)) : Int :=
   Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.Seq.index bytes 0 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (0 * 8))) + Vermilion.natClip (Vermilion.Seq.index bytes 1 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (1 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 2 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (2 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 3 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (3 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 4 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (4 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 5 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (5 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 6 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (6 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 7 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (7 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 8 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (8 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 9 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (9 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 10 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (10 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 11 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (11 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 12 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (12 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 13 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (13 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 14 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (14 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 15 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (15 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 16 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (16 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 17 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (17 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 18 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (18 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 19 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (19 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 20 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (20 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 21 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (21 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 22 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (22 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 23 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (23 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 24 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (24 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 25 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (25 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 26 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (26 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 27 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (27 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 28 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (28 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 29 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (29 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 30 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (30 * 8)))) + Vermilion.natClip (Vermilion.Seq.index bytes 31 * vstd.arithmetic.power2.pow2 (Vermilion.natClip (31 * 8))))
 
 -- vrml:spec layer_a.specs.proba_specs.is_uniform_bytes case-studies/dalek-lite/layer_a.rs:169:9
@@ -436,7 +441,7 @@ def layer_a.lemmas.field_lemmas.pow2k_lemmas.pow2k_loop_boundary_spec (a : (Verm
   ((((((((((((19 * Vermilion.Bits.shl 64 1 54) ≤ 18446744073709551615) ∧ ((77 * (Vermilion.Bits.shl 64 1 54 * Vermilion.Bits.shl 64 1 54)) ≤ 340282366920938463463374607431768211455)) ∧ layer_a.lemmas.field_lemmas.pow2k_lemmas.term_product_bounds_spec a (Vermilion.Bits.shl 64 1 54)) ∧ layer_a.lemmas.field_lemmas.pow2k_lemmas.ci_0_val_boundaries a (Vermilion.Bits.shl 64 1 54)) ∧ layer_a.lemmas.field_lemmas.pow2k_lemmas.ci_val_boundaries a) ∧ layer_a.lemmas.field_lemmas.pow2k_lemmas.ai_val_boundaries a) ∧ (Vermilion.Seq.index (layer_a.lemmas.field_lemmas.pow2k_lemmas.pow2k_loop_return a) 0 < Vermilion.Bits.shl 64 1 52)) ∧ (Vermilion.Seq.index (layer_a.lemmas.field_lemmas.pow2k_lemmas.pow2k_loop_return a) 1 < Vermilion.Bits.shl 64 1 52)) ∧ (Vermilion.Seq.index (layer_a.lemmas.field_lemmas.pow2k_lemmas.pow2k_loop_return a) 2 < Vermilion.Bits.shl 64 1 52)) ∧ (Vermilion.Seq.index (layer_a.lemmas.field_lemmas.pow2k_lemmas.pow2k_loop_return a) 3 < Vermilion.Bits.shl 64 1 52)) ∧ (Vermilion.Seq.index (layer_a.lemmas.field_lemmas.pow2k_lemmas.pow2k_loop_return a) 4 < Vermilion.Bits.shl 64 1 52)) ∧ (Vermilion.Bits.shl 64 1 52 < Vermilion.Bits.shl 64 1 54)
 
 -- vrml:spec vstd.bits.low_bits_mask vstd/bits.rs:254:1
-noncomputable def vstd.bits.low_bits_mask (n : Int) : Int :=
+def vstd.bits.low_bits_mask (n : Int) : Int :=
   Vermilion.natClip (vstd.arithmetic.power2.pow2 n - 1)
 
 -- vrml:spec layer_a.lemmas.common_lemmas.number_theory_lemmas.spec_gcd case-studies/dalek-lite/upstream/curve25519-dalek/src/lemmas/common_lemmas/number_theory_lemmas.rs:27:1
@@ -478,8 +483,7 @@ termination_by (n).toNat
 decreasing_by all_goals first | omega | (simp_all; omega) | (simp_all; exact ⟨Int.emod_lt_of_pos _ (by omega), by omega⟩) | (simp_all [Vermilion.iteP]; split_ifs <;> omega) | simp_all
 
 -- vrml:spec layer_a.lemmas.common_lemmas.number_theory_lemmas.binomial_sum case-studies/dalek-lite/upstream/curve25519-dalek/src/lemmas/common_lemmas/number_theory_lemmas.rs:794:6
-open Classical in
-noncomputable def layer_a.lemmas.common_lemmas.number_theory_lemmas.binomial_sum (a : Int) (n : Int) (max_k : Int) : Int :=
+def layer_a.lemmas.common_lemmas.number_theory_lemmas.binomial_sum (a : Int) (n : Int) (max_k : Int) : Int :=
   if _h_range : 0 ≤ (max_k) ∧ (0 ≤ a) ∧ (0 ≤ n) then
     (if _h : (max_k = 0) then Vermilion.natClip (layer_a.lemmas.common_lemmas.number_theory_lemmas.binomial n 0 * Vermilion.natClip (vstd.arithmetic.power.pow a 0)) else Vermilion.natClip (layer_a.lemmas.common_lemmas.number_theory_lemmas.binomial_sum a n (Vermilion.natClip (max_k - 1)) + Vermilion.natClip (layer_a.lemmas.common_lemmas.number_theory_lemmas.binomial n max_k * Vermilion.natClip (vstd.arithmetic.power.pow a max_k))))
   else default
@@ -487,8 +491,7 @@ termination_by (max_k).toNat
 decreasing_by all_goals first | omega | (simp_all; omega) | (simp_all; exact ⟨Int.emod_lt_of_pos _ (by omega), by omega⟩) | (simp_all [Vermilion.iteP]; split_ifs <;> omega) | simp_all
 
 -- vrml:spec layer_a.lemmas.common_lemmas.number_theory_lemmas.shifted_binomial_sum case-studies/dalek-lite/upstream/curve25519-dalek/src/lemmas/common_lemmas/number_theory_lemmas.rs:805:6
-open Classical in
-noncomputable def layer_a.lemmas.common_lemmas.number_theory_lemmas.shifted_binomial_sum (a : Int) (n : Int) (max_k : Int) : Int :=
+def layer_a.lemmas.common_lemmas.number_theory_lemmas.shifted_binomial_sum (a : Int) (n : Int) (max_k : Int) : Int :=
   if _h_range : 0 ≤ (max_k) ∧ (0 ≤ a) ∧ (0 ≤ n) then
     (if _h : (max_k = 0) then Vermilion.natClip (layer_a.lemmas.common_lemmas.number_theory_lemmas.binomial n 0 * Vermilion.natClip (vstd.arithmetic.power.pow a 1)) else Vermilion.natClip (layer_a.lemmas.common_lemmas.number_theory_lemmas.shifted_binomial_sum a n (Vermilion.natClip (max_k - 1)) + Vermilion.natClip (layer_a.lemmas.common_lemmas.number_theory_lemmas.binomial n max_k * Vermilion.natClip (vstd.arithmetic.power.pow a (Vermilion.natClip (max_k + 1))))))
   else default
@@ -508,8 +511,7 @@ noncomputable def layer_a.lemmas.common_lemmas.number_theory_lemmas.spec_mod_inv
   (Vermilion.iteP ((m ≤ 1) ∨ (¬ (layer_a.lemmas.common_lemmas.number_theory_lemmas.spec_gcd (Vermilion.emod a m) m = 1))) 0 (Vermilion.natClip (Vermilion.emod ((Vermilion.emod (layer_a.lemmas.common_lemmas.number_theory_lemmas.ExtGcdResult.get_ExtGcdResult_x (layer_a.lemmas.common_lemmas.number_theory_lemmas.spec_extended_gcd (Vermilion.emod a m) m)) m) + m) m)))
 
 -- vrml:spec layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u8 case-studies/dalek-lite/upstream/curve25519-dalek/src/lemmas/common_lemmas/pow_lemmas.rs:936:1
-open Classical in
-noncomputable def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u8 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
+def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u8 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
   if _h_range : 0 ≤ (k) ∧ (0 ≤ offset) ∧ (0 ≤ step) then
     (if _h : (k = 0) then Vermilion.natClip (Vermilion.Seq.index coefs offset * vstd.arithmetic.power2.pow2 0) else Vermilion.natClip (layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u8 coefs offset step (Vermilion.natClip (k - 1)) + Vermilion.natClip (Vermilion.Seq.index coefs (Vermilion.natClip (offset + k)) * vstd.arithmetic.power2.pow2 (Vermilion.natClip (k * step)))))
   else default
@@ -517,8 +519,7 @@ termination_by (k).toNat
 decreasing_by all_goals first | omega | (simp_all; omega) | (simp_all; exact ⟨Int.emod_lt_of_pos _ (by omega), by omega⟩) | (simp_all [Vermilion.iteP]; split_ifs <;> omega) | simp_all
 
 -- vrml:spec layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u16 case-studies/dalek-lite/upstream/curve25519-dalek/src/lemmas/common_lemmas/pow_lemmas.rs:938:1
-open Classical in
-noncomputable def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u16 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
+def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u16 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
   if _h_range : 0 ≤ (k) ∧ (0 ≤ offset) ∧ (0 ≤ step) then
     (if _h : (k = 0) then Vermilion.natClip (Vermilion.Seq.index coefs offset * vstd.arithmetic.power2.pow2 0) else Vermilion.natClip (layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u16 coefs offset step (Vermilion.natClip (k - 1)) + Vermilion.natClip (Vermilion.Seq.index coefs (Vermilion.natClip (offset + k)) * vstd.arithmetic.power2.pow2 (Vermilion.natClip (k * step)))))
   else default
@@ -526,8 +527,7 @@ termination_by (k).toNat
 decreasing_by all_goals first | omega | (simp_all; omega) | (simp_all; exact ⟨Int.emod_lt_of_pos _ (by omega), by omega⟩) | (simp_all [Vermilion.iteP]; split_ifs <;> omega) | simp_all
 
 -- vrml:spec layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u32 case-studies/dalek-lite/upstream/curve25519-dalek/src/lemmas/common_lemmas/pow_lemmas.rs:940:1
-open Classical in
-noncomputable def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u32 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
+def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u32 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
   if _h_range : 0 ≤ (k) ∧ (0 ≤ offset) ∧ (0 ≤ step) then
     (if _h : (k = 0) then Vermilion.natClip (Vermilion.Seq.index coefs offset * vstd.arithmetic.power2.pow2 0) else Vermilion.natClip (layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u32 coefs offset step (Vermilion.natClip (k - 1)) + Vermilion.natClip (Vermilion.Seq.index coefs (Vermilion.natClip (offset + k)) * vstd.arithmetic.power2.pow2 (Vermilion.natClip (k * step)))))
   else default
@@ -535,8 +535,7 @@ termination_by (k).toNat
 decreasing_by all_goals first | omega | (simp_all; omega) | (simp_all; exact ⟨Int.emod_lt_of_pos _ (by omega), by omega⟩) | (simp_all [Vermilion.iteP]; split_ifs <;> omega) | simp_all
 
 -- vrml:spec layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u64 case-studies/dalek-lite/upstream/curve25519-dalek/src/lemmas/common_lemmas/pow_lemmas.rs:942:1
-open Classical in
-noncomputable def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u64 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
+def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u64 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
   if _h_range : 0 ≤ (k) ∧ (0 ≤ offset) ∧ (0 ≤ step) then
     (if _h : (k = 0) then Vermilion.natClip (Vermilion.Seq.index coefs offset * vstd.arithmetic.power2.pow2 0) else Vermilion.natClip (layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u64 coefs offset step (Vermilion.natClip (k - 1)) + Vermilion.natClip (Vermilion.Seq.index coefs (Vermilion.natClip (offset + k)) * vstd.arithmetic.power2.pow2 (Vermilion.natClip (k * step)))))
   else default
@@ -544,8 +543,7 @@ termination_by (k).toNat
 decreasing_by all_goals first | omega | (simp_all; omega) | (simp_all; exact ⟨Int.emod_lt_of_pos _ (by omega), by omega⟩) | (simp_all [Vermilion.iteP]; split_ifs <;> omega) | simp_all
 
 -- vrml:spec layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u128 case-studies/dalek-lite/upstream/curve25519-dalek/src/lemmas/common_lemmas/pow_lemmas.rs:944:1
-open Classical in
-noncomputable def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u128 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
+def layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u128 (coefs : (Vermilion.Seq Int)) (offset : Int) (step : Int) (k : Int) : Int :=
   if _h_range : 0 ≤ (k) ∧ (0 ≤ offset) ∧ (0 ≤ step) then
     (if _h : (k = 0) then Vermilion.natClip (Vermilion.Seq.index coefs offset * vstd.arithmetic.power2.pow2 0) else Vermilion.natClip (layer_a.lemmas.common_lemmas.pow_lemmas.pow2_sum_u128 coefs offset step (Vermilion.natClip (k - 1)) + Vermilion.natClip (Vermilion.Seq.index coefs (Vermilion.natClip (offset + k)) * vstd.arithmetic.power2.pow2 (Vermilion.natClip (k * step)))))
   else default
@@ -561,7 +559,7 @@ termination_by (k).toNat
 decreasing_by all_goals first | omega | (simp_all; omega) | (simp_all; exact ⟨Int.emod_lt_of_pos _ (by omega), by omega⟩) | (simp_all [Vermilion.iteP]; split_ifs <;> omega) | simp_all
 
 -- vrml:spec layer_a.specs.core_specs.word64_from_bytes case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/core_specs.rs:184:1
-noncomputable def layer_a.specs.core_specs.word64_from_bytes (bytes : (Vermilion.Seq Int)) (word_idx : Int) : Int :=
+def layer_a.specs.core_specs.word64_from_bytes (bytes : (Vermilion.Seq Int)) (word_idx : Int) : Int :=
   (Vermilion.iteP (¬ ((0 ≤ word_idx) ∧ (word_idx < ((Vermilion.Seq.len bytes) / 8)))) 0 (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.natClip (Vermilion.Seq.index bytes ((word_idx * 8) + 0) * vstd.arithmetic.power2.pow2 0) + Vermilion.natClip (Vermilion.Seq.index bytes ((word_idx * 8) + 1) * vstd.arithmetic.power2.pow2 8)) + Vermilion.natClip (Vermilion.Seq.index bytes ((word_idx * 8) + 2) * vstd.arithmetic.power2.pow2 16)) + Vermilion.natClip (Vermilion.Seq.index bytes ((word_idx * 8) + 3) * vstd.arithmetic.power2.pow2 24)) + Vermilion.natClip (Vermilion.Seq.index bytes ((word_idx * 8) + 4) * vstd.arithmetic.power2.pow2 32)) + Vermilion.natClip (Vermilion.Seq.index bytes ((word_idx * 8) + 5) * vstd.arithmetic.power2.pow2 40)) + Vermilion.natClip (Vermilion.Seq.index bytes ((word_idx * 8) + 6) * vstd.arithmetic.power2.pow2 48)) + Vermilion.natClip (Vermilion.Seq.index bytes ((word_idx * 8) + 7) * vstd.arithmetic.power2.pow2 56))))
 
 -- vrml:spec layer_a.specs.edwards_specs.edwards_x case-studies/dalek-lite/layer_a.rs:111:9
@@ -678,6 +676,6 @@ noncomputable def layer_a.specs.field_specs.field_abs (a : Int) : Int :=
   (Vermilion.iteP (layer_a.specs.field_specs.is_negative a) (layer_a.specs.field_specs.field_neg a) a)
 
 -- vrml:spec layer_a.specs.scalar52_specs.group_order case-studies/dalek-lite/upstream/curve25519-dalek/src/specs/scalar52_specs.rs:89:1
-noncomputable def layer_a.specs.scalar52_specs.group_order (no_param : Int) : Int :=
+def layer_a.specs.scalar52_specs.group_order (no_param : Int) : Int :=
   Vermilion.natClip (vstd.arithmetic.power2.pow2 252 + 27742317777372353535851937790883648493)
 
