@@ -97,7 +97,9 @@ if [[ "$scope" == differential ]]; then
 fi
 
 if [[ "$scope" == study ]]; then
-  if ! studies | grep -qx "$target_study"; then
+  # Not `grep -q`: it exits at the first match, `studies` then dies of
+  # SIGPIPE, and pipefail reports a valid name as unknown.
+  if ! studies | grep -Fx -- "$target_study" >/dev/null; then
     echo "unknown case study: $target_study" >&2
     echo "valid names:" >&2; studies >&2
     exit 2
