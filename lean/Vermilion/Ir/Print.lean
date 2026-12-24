@@ -202,10 +202,9 @@ def Expr.renderBody (e : Expr) : String := e.renderD true
 it? Only a possibly-zero (`non-literal`) `ediv`/`emod` does now: it keeps
 the opaque-at-zero `Vermilion.ediv`/`emod`. `iteP` is computable (it takes
 the condition's `Decidable` instance) and nonzero-literal division renders
-to native `/`/`%`, so neither forces it. -/
+to native `/`/`%`, so neither forces it unless an operand does. -/
 partial def Expr.needsClassical : Expr → Bool
-  | .binary .ediv _ (.int v) => v == 0
-  | .binary .emod _ (.int v) => v == 0
+  | .binary .ediv lhs (.int v) | .binary .emod lhs (.int v) => v == 0 || lhs.needsClassical
   | .binary .ediv _ _ | .binary .emod _ _ => true
   | .ite c t f => c.needsClassical || t.needsClassical || f.needsClassical
   | .binary _ lhs rhs => lhs.needsClassical || rhs.needsClassical
