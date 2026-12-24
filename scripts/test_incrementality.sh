@@ -62,6 +62,12 @@ regen() {
 
 manifest="$workdir/generated/incr.json"
 
+edit_fixture() {
+  local sed_program="$1"
+  sed "$sed_program" "$workdir/incr.rs" > "$workdir/incr.tmp"
+  mv "$workdir/incr.tmp" "$workdir/incr.rs"
+}
+
 echo "== base generation =="
 regen | tee "$workdir/base.out"
 cp "$manifest" "$workdir/base.json"
@@ -73,18 +79,20 @@ grep -q unchanged "$workdir/a.out"
 cmp -s "$manifest" "$workdir/base.json"
 
 echo "== B: moving code changes locations but not semantics =="
-sed -i '' 's|^verus! {$|verus! {\n\n// pushed everything two lines down|' "$workdir/incr.rs"
+edit_fixture 's|^verus! {$|verus! {\
+\
+// pushed everything two lines down|'
 regen > "$workdir/b.out"
 grep -q updated "$workdir/b.out"
 cp "$manifest" "$workdir/b.json"
 
 echo "== C: callee body-only edit touches only the callee =="
-sed -i '' 's|assert(y > 0)|assert(y > 0 \&\& y < 2000)|' "$workdir/incr.rs"
+edit_fixture 's|assert(y > 0)|assert(y > 0 \&\& y < 2000)|'
 regen > /dev/null
 cp "$manifest" "$workdir/c.json"
 
 echo "== D: callee contract edit invalidates the caller too =="
-sed -i '' 's|y == x + 1,|y == x + 1 \&\& y <= 1000,|' "$workdir/incr.rs"
+edit_fixture 's|y == x + 1,|y == x + 1 \&\& y <= 1000,|'
 regen > /dev/null
 cp "$manifest" "$workdir/d.json"
 
