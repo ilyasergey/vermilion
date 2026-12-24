@@ -48,3 +48,13 @@ in-module. The fork fix should carry both module-owned artifacts —
 termination checks and closed bodies — with the function. Interim
 accommodation: the Layer Set A stub opens its four Edwards accessors
 (`[visibility accommodation]` label in `layer_a.rs`).
+
+**Done for library functions without `decreases_by` (2026-12-24).** The same pruning gave vstd's
+`pow` no definition: the adapter kept the first copy it saw, from a module that
+does not reveal `pow`, and emitted an opaque constant. No module of the crate
+owns a library function, so its measure was missing as well. The adapter now
+asks for the termination check of recursive library functions and prefers a
+copy that has a body (`crates/vermilion_direct/src/middle.rs`; corpus cases
+c199 and c200). Library functions with a `decreases_by` lemma are the exception:
+their measure is still missing. Functions of sibling modules still behave as
+described above.
