@@ -2,7 +2,9 @@
 # Shared per-example driver. Usage:
 #   run_example.sh <example-dir> <source.rs> [--lib <LakeLib>] [--expect-failure]
 #                  [--manual-proofs] [--clean-env] [--per-function|--per-file]
-#                  [--help]
+#                  [--generated-root <dir>] [--expect-partial]
+#                  [--expect-unsupported]
+#   run_example.sh --help
 #
 # Flow (Lean is the only verifier; Verus runs --no-verify as a front end):
 #   1. front end -> VIR export -> direct adapter -> textual IR (docs/ir.md)
@@ -14,12 +16,18 @@
 #   3. vrml_sync reconciles the proofs/ twin(s): user-edited proofs
 #      survive while their statement hash matches; failed automation becomes
 #      `sorry` with a warning to prove manually
-#   4. with --lib, the proofs twin(s) are kernel-checked
+#   4. with --lib, the proofs twin(s) are kernel-checked; with
+#      --generated-root, every twin under proofs/ is, and one that Lean
+#      rejects fails the run even under --expect-partial
 #
 # --per-function / --per-file select the emission layout; without a flag the
 #   mode recorded in the existing generated/<stem>.json is kept (a fresh
 #   directory defaults to per-function). Verdicts are identical across modes.
+# --generated-root DIR writes the artifacts of every mounted source file under
+#   DIR, for whole-crate runs; the twins go to its sibling proofs/.
 # --expect-failure inverts step 2 for deliberately broken demos.
+# --expect-partial expects the adapter to refuse some functions of the file,
+#   and every other obligation to be proved.
 # --expect-unsupported expects step 1's adapter to REFUSE the program (a
 #   construct outside the supported fragment): the run succeeds when lowering
 #   fails with its unsupported-construct message, and fails loudly once the
@@ -36,6 +44,11 @@
 # adapter refused to lower an out-of-fragment construct. The structural
 # record is .vermilion/<stem>-run.json ({"phase","exit"}).
 set -euo pipefail
+
+if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then
+  awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"
+  exit 0
+fi
 
 example_dir="$(cd "$1" && pwd)"
 source_file="$2"
@@ -79,10 +92,6 @@ while [[ $# -gt 0 ]]; do
     --clean-env) clean=1; shift ;;
     --per-function) emit_mode="per-function"; shift ;;
     --per-file) emit_mode="per-file"; shift ;;
-    -h|--help)
-      sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
-      exit 0
-      ;;
     *) echo "unknown option $1 (try --help)" >&2; exit 2 ;;
   esac
 done
@@ -126,6 +135,51 @@ fi
 source "$repository/scripts/verus_env.sh"
 
 mkdir -p .vermilion
+
+# Let Lean check every proof file under a proofs tree. Prints what it rejects
+# and what still uses `sorry`; fails if there is either.
+check_proof_library() { # proofs-dir
+  local library build_status files errors
+  local log=".vermilion/ga-twins.log" rejected=".vermilion/ga-twins-errors.txt"
+  local sorries=".vermilion/ga-twins-sorry.txt"
+  local shown=20  # one broken helper can cause hundreds of errors
+
+  status "kernel-checking the proof files under $1"
+  library="$(python3 scripts/register_proof_lib.py library "$1")" || return 1
+  # lakefile.lean lists the proof files when Lake loads it, and Lake keeps that
+  # list. Without --reconfigure a file created since then is silently left out.
+  build_status=0
+  lake --reconfigure build "$library" > "$log" 2>&1 || build_status=$?
+  status_clear
+
+  if [[ "$build_status" -ne 0 ]]; then
+    # FILE:LINE:COL: message, one per rejected proof.
+    grep -E '^error: [^ ]+\.lean:[0-9]+:[0-9]+:' "$log" | sed 's/^error: //' > "$rejected" || true
+    if [[ ! -s "$rejected" ]]; then
+      echo "${c_red}✗ lake build $library failed (exit $build_status) without a Lean error:${c_reset}" >&2
+      tail -n "$shown" "$log" >&2
+      return 1
+    fi
+    files="$(cut -d: -f1 "$rejected" | sort -u | wc -l | tr -d ' ')"
+    errors="$(wc -l < "$rejected" | tr -d ' ')"
+    echo "${c_red}✗ Lean rejected $files proof file(s), $errors error(s):${c_reset}" >&2
+    sed -n "1,${shown}s/^/  /p" "$rejected" >&2
+    [[ "$errors" -gt "$shown" ]] && echo "  … and $((errors - shown)) more in $rejected" >&2
+    echo "  full Lean output: $log" >&2
+    echo "  re-check after editing a proof file: lake build $library" >&2
+    return 1
+  fi
+
+  # vrml_sync counts `sorry` in obligation blocks only; a hand-written helper
+  # can contain one as well.
+  if ! (cd "$1" && find . -name '*.lean' | sed 's|^\./||; s|\.lean$||') \
+    | xargs lake env lean --run scripts/list_sorry.lean > "$sorries" 2>&1; then
+    echo "${c_red}✗ these declarations under $1 use \`sorry\`, or could not be read:${c_reset}" >&2
+    sed -n "1,${shown}s/^/  /p" "$sorries" >&2
+    return 1
+  fi
+}
+
 # Examples importing vstd get the real vstd; the rest stay minimal.
 vstd_flags=(--no-vstd --cfg verus_no_vstd)
 if grep -q '^use vstd::' "$relative_dir/$source_file"; then
@@ -214,8 +268,9 @@ status "generating Lean obligations from the IR"
 # Multi-manifest branch (issue #54): a whole-crate acquisition emits many
 # manifests under one --generated-root. Judge and reconcile EVERY one (the
 # single-stem flow below only knows the root stem). Twins live in the
-# root's `proofs/` sibling — tracked — so their libraries are registered
-# and any residual `sorry` fails the run under --manual-proofs.
+# root's `proofs/` sibling — tracked — so their libraries are registered,
+# any residual `sorry` fails the run under --manual-proofs, and Lean must
+# accept every twin.
 if [[ -n "$generated_root" ]]; then
   status "judging all manifests under $generated_root"
   proofs_root="${generated_root%/generated}/proofs"
@@ -255,10 +310,17 @@ if [[ -n "$generated_root" ]]; then
       ${sync_flags[@]+"${sync_flags[@]}"} 2>&1 | tail -1 || agg=1
     [[ "$st" -ne 0 && "$expect_partial" -ne 1 ]] && agg=1
   done
+
+  # Nothing above has given the twins to Lean: vrml_check judged generated/,
+  # and vrml_sync only compares statement hashes and counts `sorry`.
+  check_proof_library "$proofs_root" || agg=1
+
   write_run_status lean "$agg"
-  status_clear
-  echo "${c_green}✓ acquisition manifests judged under $generated_root${c_reset}" >&2
-  echo "  twins reconciled under $proofs_root (tracked)" >&2
+  if [[ "$agg" -eq 0 ]]; then
+    echo "${c_green}✓ every proofs twin under $proofs_root was accepted by Lean${c_reset}" >&2
+  else
+    echo "${c_red}✗ the proofs under $proofs_root are incomplete — see above${c_reset}" >&2
+  fi
   exit "$agg"
 fi
 
@@ -368,9 +430,19 @@ if [[ -n "$lib" ]]; then
   twin_status=$?
   set -e
   if [[ "$twin_status" -ne 0 ]]; then
-    # Under --expect-partial a refusal disposition keeps the twin check
-    # non-green by design; the gate below is the run's verdict.
-    if [[ "$expect_partial" -ne 1 || "$twin_status" -ne 1 ]]; then
+    # Lean accepted every twin, but some functions were refused. That is what
+    # --expect-partial expects; a rejected twin always fails.
+    twins_ok_with_refusals=5
+    if [[ "$twin_status" -eq "$twins_ok_with_refusals" ]]; then
+      if [[ "$expect_partial" -ne 1 ]]; then
+        echo "${c_red}✗ some functions were refused, so not everything was checked${c_reset}" >&2
+        exit 1
+      fi
+    elif [[ "$twin_status" -eq 1 ]]; then
+      echo "${c_red}✗ Lean rejected a proof file — see above${c_reset}" >&2
+      exit 1
+    else
+      echo "${c_red}✗ the proof files could not be checked (exit $twin_status) — see above${c_reset}" >&2
       exit "$twin_status"
     fi
   else

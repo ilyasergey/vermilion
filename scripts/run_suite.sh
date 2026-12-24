@@ -162,6 +162,7 @@ banner "$contracts_phase" "incrementality + fail-closed + interactive evidence c
 ./scripts/test_ill_typed.sh
 ./scripts/test_lowering_refusals.sh
 ./scripts/test_lowering_isolation.sh
+./scripts/test_twin_check.sh
 ./scripts/register_proof_lib.py scan
 ./scripts/test_typeclass_evidence.sh
 ./scripts/test_render_hygiene.sh
@@ -180,10 +181,11 @@ fi
 # shellcheck disable=SC2046
 # The differential editor libraries contain intentional negative cases and
 # exist to teach the editor their module roots; those units are judged
-# individually in phase 6 rather than built indiscriminately here.
+# individually in phase 6 rather than built indiscriminately here. TwinCheck's
+# files exist only while test_twin_check.sh runs.
 lake build $(grep '^lean_lib ' lakefile.lean | awk '{print $2}' \
   | grep -v -e '^Vermilion$' -e '^DifferentialGenerated$' \
-  -e '^DifferentialProofs$') >/dev/null
+  -e '^DifferentialProofs$' -e '^TwinCheck$') >/dev/null
 echo "all twin libraries lake-build"
 banner "6/$phases" "differential corpus (Verus as oracle)"
 python3 scripts/run_differential.py

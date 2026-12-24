@@ -248,6 +248,12 @@ twin proof and the full check-then-sync flow returns automatically, so you
 still get the graceful per-obligation `sorry` placeholders and span-mapped
 diagnostics of the sections below.
 
+Whole-crate runs (`--generated-root`, as in
+[dalek-lite](../case-studies/dalek-lite/)) do not take this shortcut. They
+check the generated modules of every source file, reconcile the twins, and then
+build the whole `proofs/` library with Lake. The run fails if Lean rejects any
+proof file, or if a helper still contains `sorry`, and lists what it found.
+
 ## 4. Break the program, get a Rust-side error from Lean
 
 [examples/m1-diagnostics/broken.rs](../examples/m1-diagnostics/broken.rs)
