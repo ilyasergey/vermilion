@@ -2,6 +2,9 @@ import Vermilion.Metadata
 import Vermilion.Types
 import Vermilion.Vstd.Rotate
 import Vermilion.Vstd.Bytes
+-- Tactics for hand-written twin proofs. Imported here because `vrml_sync`
+-- writes the twins' import lines, and every twin imports this module.
+import Vermilion.ProofTactics
 -- Deliberately NOT `import Mathlib.Tactic`: the generated modules are
 -- re-elaborated by every `vrml_check`, and environment construction scales
 -- with the import closure (all of Mathlib.Tactic ≈ several extra seconds
